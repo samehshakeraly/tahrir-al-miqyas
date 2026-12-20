@@ -14,6 +14,7 @@ def uncursor(im,off):
     mask=np.zeros(a.shape[:2],np.uint8); mask[y0:y0+34,x0:x0+26]=m.astype(np.uint8)*255
     mask=cv2.dilate(mask,np.ones((3,3),np.uint8))
     return Image.fromarray(cv2.inpaint(a,mask,3,cv2.INPAINT_TELEA))
+# ص49 وص52: اللقطة السفلى من y=2100 (تنتهي العليا عندها) لأنّ النصّ ينزل إلى أسفل الصفحة
 for n in range(int(sys.argv[1]) if len(sys.argv)>1 else 1, int(sys.argv[2])+1 if len(sys.argv)>2 else 43):
     NOC = n>14
     right = n%2==1
@@ -25,7 +26,7 @@ for n in range(int(sys.argv[1]) if len(sys.argv)>1 else 1, int(sys.argv[2])+1 if
     else: a=ld(D+f'p{n:02d}a.jpg')
     a=uncursor(a,off); 
     b=uncursor(ld(D+f'p{n:02d}b.jpg'),off)
-    ov = 0 if n==1 else (round(150*sc) if (n<=14 or n>=29) else round(50*sc))
+    ov = 0 if n in (1,49,52) else (round(150*sc) if (n<=14 or n>=29) else round(50*sc))
     b=b.crop((0,ov,w,657))
     im=Image.new('RGB',(w,657+b.height)); im.paste(a,(0,0)); im.paste(b,(0,657))
     im.save(R+f'reader/site/pages/p{n:02d}.jpg',quality=72)
