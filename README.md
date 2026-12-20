@@ -8,5 +8,6 @@
 - `records/نقطة-التوقف.md`: السجلّ وخطّ النهاية وما بقي.
 - `shots/`: لقطات القراءة من خدمة IIIF في vHMML (نصفا كلّ صفحة: pNNa وpNNb).
 - `tools/stitch.py`: يجمع اللقطات صورةً لكلّ صفحة في `reader/site/pages/`.
+- `reader/study.html`: الدراسة (المؤلّف، والكتاب، والنسخة، ومنهج التحقيق)، تُدرج في القارئ عند البناء.
 - `tools/build.py`: يبني القارئ `reader/site/index.html` من النصّ والقالب `reader/tpl.html` (قالب «تحفة ذوي الألباب»).
 - القارئ: https://claude.ai/artifact/1NfXta7Q9q4j6ohxpqjUi1
