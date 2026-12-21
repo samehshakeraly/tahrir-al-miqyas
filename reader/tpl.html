@@ -394,7 +394,7 @@ const follow=p=>{if(Date.now()-userScroll<6000)return;const r=p.getBoundingClien
  if(r.top<90||r.bottom>innerHeight-170)p.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
 const mark=k=>{$$('#read .reading').forEach(x=>x.classList.remove('reading'));i=k;const p=P[i];p.classList.add('reading');
  const f=folioOf(p);if(f&&!$('#ms').classList.contains('sheet'))show(f);follow(p);meta();store.set('lsnAt',pid(p));
- if('mediaSession' in navigator){try{{const[bt,ba]=document.title.split(' — ');navigator.mediaSession.metadata=new MediaMetadata({title:bt,artist:`الفقرة ${i+1}`+(f?` · الصفحة ${f}`:''),album:ba||''})}}catch(e){}}};
+ if('mediaSession' in navigator){try{const[bt,ba]=document.title.split(' — ');navigator.mediaSession.metadata=new MediaMetadata({title:bt,artist:`الفقرة ${i+1}`+(f?` · الصفحة ${f}`:''),album:ba||''})}catch(e){}}};
 const lgo=(k,autoplay=true,dir=1)=>{while(k>=0&&k<P.length&&P[k].hidden)k+=dir;if(k<0||k>=P.length)return;mark(k);const [n,st]=M(k);
  const start=()=>{A.currentTime=st;A.playbackRate=rate;if(autoplay)A.play().then(()=>playing(true)).catch(()=>playing(false))};
  if(n!==file){file=n;pend=start;$('#plMeta').textContent='جارٍ تحميل الصوت…';

@@ -10,6 +10,8 @@ The reader's «استمع» button plays a machine reading of the text. Tools co
 ## Pipeline
 1. `cd tools/tts && python3 extract_all.py ../../reader/site/index.html paras.json` — 153 items in reading order (124 paragraphs + 29 headings), 50,659 characters.
 2. `python3 make_notebook.py` builds `Fasih-قراءة-الكتاب.ipynb` with `paras.json` and `fasih_book.py` embedded. Open it from GitHub in Colab (`https://colab.research.google.com/github/samehshakeraly/tahrir-al-miqyas/blob/main/tools/tts/<notebook>`), runtime T4, Run all. It writes `<id>.mp3` per item to Drive `fasih-audio/tahrir-al-miqyas/` (resumable) and zips them to `fasih-audio/tahrir-al-miqyas-audio.zip`.
+2b. Getting the files out of Colab: the Drive connector refuses files over 10 MB, so the mp3s were zipped in parts under 10 MB in Colab (`ls *.mp3 | split -n l/3`, then `zip -0` per list) and each part downloaded.
+2c. Check every item's duration against its length (about 9.3 characters a second). Short headings and the basmala can carry extra babble after the words: find the first silence (`ffmpeg -af silencedetect=n=-38dB:d=0.25`) and cut 0.2 s after it. On 21 Dec 2026 this was needed for b1, s10, s20, s23, p_1 and p_116.
 3. `python3 combine.py <dir of mp3> ../../reader/site/audio paras.json` — joins items in reading order into ~10-minute `aNN.mp3` files plus `map.json` {id: [file, start_s, end_s]}.
 4. `python3 tools/build.py` — when `reader/site/audio/map.json` exists the build keeps the player and the audio note and embeds the map; otherwise it strips them.
 
