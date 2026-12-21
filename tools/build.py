@@ -5,6 +5,7 @@ TPL = R + 'reader/tpl.html'
 raw = open(R + 'text/النص.md', encoding='utf-8').read()
 
 notes = []
+def mdlinks(t): return re.sub(r'\[([^\]]+)\]\((https?://[^)\s]+)\)', r'<a href="\2" target="_blank" rel="noopener">\1</a>', t)
 def plain(s): return html.escape(re.sub(r'<[^>]+>', '', s), quote=True)
 
 def inline(s):
@@ -14,7 +15,7 @@ def inline(s):
     s = re.sub(r'\{Q:([^|}]*)\|([^}]*)\}', r'<span class="q">﴿\1﴾</span> <span class="src">[\2]</span>', s)
     def fn(m):
         notes.append(m.group(1)); n = len(notes)
-        return f'<button class="fn" data-note="{plain(m.group(1))}" aria-label="هامش {n}">{n}</button>'
+        return f'<button class="fn" data-n="{n}" data-note="{plain(re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", m.group(1)))}" aria-label="هامش {n}">{n}</button>'
     s = re.sub(r'\{FN:([^}]*)\}', fn, s)
     s = re.sub(r'\[ص(\d+)\]', lambda m: f'<button class="f" data-f="{m.group(1)}" id="p{m.group(1)}">ص{m.group(1)}</button>', s)
     return s
@@ -100,10 +101,12 @@ t = t.replace(about, NEW_ABOUT)
 STUDY = open(R + 'reader/study.html', encoding='utf-8').read()
 t = t.replace('{{STUDY}}', STUDY).replace('{{AUDIO_MAP}}', '{}').replace('{{INDEX}}', open(R + 'reader/idx.html', encoding='utf-8').read())
 END = ''
-notes_html = ''.join(f'<li id="n{i+1}">{inline(n) if False else n}</li>' for i, n in enumerate(notes))
+notes_html = ''.join(f'<li id="n{i+1}">{mdlinks(n)}</li>' for i, n in enumerate(notes))
 t = t.replace('{{TEXT}}', text).replace('{{NOTES}}', notes_html).replace('{{FOLIOS}}', json.dumps(folios, ensure_ascii=False)).replace('{{END}}', END)
 # page labels in script
 t = t.replace('الورقة ${fl.khatima}', 'الصفحة ${fl.khatima}').replace("` · الورقة ${f}`", "` · الصفحة ${f}`")
+t = t.replace("pop.textContent=b.dataset.note;", "{const li=document.getElementById('n'+b.dataset.n);if(li)pop.innerHTML=li.innerHTML;else pop.textContent=b.dataset.note}")
+t = t.replace('.notes li:target{', '.notes a,.pop a{color:var(--gold)}.notes li:target{')
 IXJS = "$$('#idx a.ixp').forEach(a=>a.onclick=e=>{e.preventDefault();const f=a.dataset.f;show(f);const b=document.getElementById('p'+f);if(b){b.scrollIntoView({block:'start',behavior:'instant'});scrollBy({top:-innerHeight*0.25,behavior:'instant'})}if(narrow()){$('#ms').classList.add('sheet');$('#scrim').hidden=false}});"
 anchor = "$('#prevF').onclick="
 assert t.count(anchor) == 1
