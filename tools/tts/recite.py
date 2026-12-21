@@ -46,6 +46,7 @@ def get(url, path):
 
 
 def main(qfile, out, only=None):
+    import numpy as np
     import torch, torchaudio
     from uroman import Uroman
     ur = Uroman()
@@ -56,12 +57,11 @@ def main(qfile, out, only=None):
     tok, aligner = bundle.get_tokenizer(), bundle.get_aligner()
     DICT = bundle.get_dict(star=None)
     res = []
-    for q in json.load(open(qfile, encoding="utf-8")):
-        if only and q["n"] not in only:
-            continue
+
+    def one(q):
         qw = [norm(w) for w in q["quote"].replace("۝", " ").split() if norm(w)]
         if len(qw) < 2:
-            print(q["n"], "one word, skipped"); continue
+            print(q["n"], "one word, skipped"); return
         s, ays = ayahs(q["ref"])
         words, wavs = [], []
         for a in ays:
@@ -70,8 +70,10 @@ def main(qfile, out, only=None):
             if s != 1 and a == 1:
                 txt = txt.replace("بسم الله الرحمن الرحيم ", "", 1)
             words += txt.split()
-            w, sr = torchaudio.load(mp3)
-            wavs.append(torchaudio.functional.resample(w.mean(0, keepdim=True), sr, bundle.sample_rate))
+            # decode with ffmpeg: torchaudio's own decoder refused some of these MP3s
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-i", mp3, "-f", "s16le", "-ac", "1", "-ar",
+                                  str(bundle.sample_rate), "-"], capture_output=True, check=True).stdout
+            wavs.append(torch.from_numpy(np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768).unsqueeze(0))
         wav = torch.cat(wavs, 1)
         # locate the quote in the ayah words
         nw = [norm(w) for w in words]
@@ -108,9 +110,21 @@ def main(qfile, out, only=None):
              "match_score": f"{best[0]}/{len(qw)}", "words": len(words), "start": round(a0, 2), "end": round(a1, 2),
              "full_s": round(full, 2), "cut_s": round(a1 - a0, 2)}
         res.append(r); print(r)
-    old = json.load(open(out / "clips.json")) if (out / "clips.json").exists() else []
-    keep = {x["n"]: x for x in old}; keep.update({x["n"]: x for x in res})
-    json.dump(sorted(keep.values(), key=lambda x: x["n"]), open(out / "clips.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+    def save():
+        old = json.load(open(out / "clips.json")) if (out / "clips.json").exists() else []
+        keep = {x["n"]: x for x in old}; keep.update({x["n"]: x for x in res})
+        json.dump(sorted(keep.values(), key=lambda x: x["n"]), open(out / "clips.json", "w", encoding="utf-8"),
+                  ensure_ascii=False, indent=1)
+
+    for q in json.load(open(qfile, encoding="utf-8")):
+        if only and q["n"] not in only:
+            continue
+        try:
+            one(q)
+        except Exception as e:  # report and go on; the quote is retried with ONLY
+            print(q["n"], "ERROR", repr(e)[:300])
+        save()
 
 
 if __name__ == "__main__":
