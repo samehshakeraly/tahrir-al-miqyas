@@ -84,7 +84,7 @@ t = t.replace('<label for="srcT">إظهار الإحالات إلى «الجام
 t = t.replace('placeholder="ابحث في النص… مثال: الحكمة"', 'placeholder="ابحث في النص… مثال: القياس"')
 WAQF = '<div class="waqf"><div class="wt">هذا التحقيق وقفٌ لله تعالى</div><div class="wd">تمّ إنجازه عبر استخدام أدوات الذكاء الاصطناعي — أحد مشاريع <b>سامح شاكر عبد العزيز</b> الخيرية</div><div class="wh">@samehshakeraly</div></div>'
 about = re.search(r'<div class="sample">.*?</details>', t, flags=re.S).group(0)
-NEW_ABOUT = WAQF + '''<div class="sample">النصّ كاملًا: المتن ص1–49 والتقاريظ ص50–52، ومعه الدراسة (20 ديسمبر 2026). والفهارس قيد الإعداد.</div>
+NEW_ABOUT = WAQF + '''<div class="sample">النصّ كاملًا: المتن ص1–49 والتقاريظ ص50–52، ومعه الدراسة والفهارس (21 ديسمبر 2026).</div>
   <details class="about"><summary>عن المخطوطة وطريقة التحقيق</summary><div class="in">
    <p style="font-size:15px;line-height:1.95;margin:0 0 .6em">رسالةٌ في القياس من أصول الفقه، كتبها الشيخ عثمان أبو المحاسن ابن مصطفى الطبّاع الغزّي الحنفي (1882–1950م)، مؤرّخ غزّة وصاحب «إتحاف الأعزّة في تاريخ غزّة». ألّفها بعد عودته من الأزهر لمّا قرأ «الدرس الخاصّ» في مبحث القياس بمحضر علماء غزّة سنة 1322هـ، بعد أن طالع فيه أكثر من خمسة عشر كتابًا من كتب الأصول. والنسخة بخطّ المؤلّف بالرقعة، 16–19 سطرًا في الصفحة، بترقيم صفحات حديث، والعناوين وبعض الكلمات بالحمرة، وفي آخرها تقاريظ. وهي محفوظة في غزة (مشروع Eyes on Heritage، MS 21)، وصوّرتها مكتبة HMML في 4 يونيو 2023 (vHMML 881328).</p>
    <ul>
@@ -98,16 +98,21 @@ NEW_ABOUT = WAQF + '''<div class="sample">النصّ كاملًا: المتن ص
    </ul></div></details>'''
 t = t.replace(about, NEW_ABOUT)
 STUDY = open(R + 'reader/study.html', encoding='utf-8').read()
-t = t.replace('{{STUDY}}', STUDY).replace('{{AUDIO_MAP}}', '{}').replace('{{INDEX}}', '')
+t = t.replace('{{STUDY}}', STUDY).replace('{{AUDIO_MAP}}', '{}').replace('{{INDEX}}', open(R + 'reader/idx.html', encoding='utf-8').read())
 END = ''
 notes_html = ''.join(f'<li id="n{i+1}">{inline(n) if False else n}</li>' for i, n in enumerate(notes))
 t = t.replace('{{TEXT}}', text).replace('{{NOTES}}', notes_html).replace('{{FOLIOS}}', json.dumps(folios, ensure_ascii=False)).replace('{{END}}', END)
 # page labels in script
 t = t.replace('الورقة ${fl.khatima}', 'الصفحة ${fl.khatima}').replace("` · الورقة ${f}`", "` · الصفحة ${f}`")
+IXJS = "$$('#idx a.ixp').forEach(a=>a.onclick=e=>{e.preventDefault();const f=a.dataset.f;show(f);const b=document.getElementById('p'+f);if(b){b.scrollIntoView({block:'start',behavior:'instant'});scrollBy({top:-innerHeight*0.25,behavior:'instant'})}if(narrow()){$('#ms').classList.add('sheet');$('#scrim').hidden=false}});"
+anchor = "$('#prevF').onclick="
+assert t.count(anchor) == 1
+t = t.replace(anchor, IXJS + '\n' + anchor)
 head, body = t.split('</style>', 1)
+head += '.study a.ixp{color:var(--gold);text-decoration:none;font-variant-numeric:tabular-nums;padding:0 1px}.study a.ixp:hover{text-decoration:underline}.study table.ixt tbody th{width:auto;text-align:center}\n'
 head += '.read p.basmala{text-align:center;font-family:var(--quran);font-weight:700;font-size:calc(var(--fs) + 2px)}\n'
 t = '<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n' + head + '</style>\n</head>\n<body>' + body + '\n</body>\n</html>\n'
 open(R + 'reader/site/index.html', 'w', encoding='utf-8').write(t)
 print('pages', pages, 'paras', pn, 'secs', k, 'h2', c, 'notes', len(notes),
       'imgs ok', all(os.path.exists(R + 'reader/site/pages/' + v + '.jpg') for v in folios.values()),
-      'leftover', re.findall(r'\{[A-Z]+:|\(red|\{\{|الورقة', t)[:10])
+      'idx', t.count('class="ixp"'), 'leftover', re.findall(r'\{[A-Z]+:|\(red|\{\{|الورقة', t)[:10])
