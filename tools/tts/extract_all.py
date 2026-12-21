@@ -19,27 +19,32 @@ def clean(t: str) -> str:
     t = re.sub(r"(\d+)\s*هـ", r"\1 للهجرة", t)
     return re.sub(r"(?<![ء-ي])اهـ", "انتهى", t)
 
-soup = BeautifulSoup(open(sys.argv[1], encoding="utf-8").read(), "html.parser")
-items = []
-for e in soup.find("main", id="read").find_all(["h2", "h3", "p"]):
-    cls = e.get("class") or []
-    if e.name == "h2" and e.get("id"):
-        items.append({"id": e["id"], "segs": [clean(e.get_text()) + "."], "verses": 0})
-    elif e.name == "h3" and "sec" in cls:
-        items.append({"id": e["id"], "segs": [clean(e.find("span").get_text()) + "."], "verses": 0})
-    elif e.name == "p" and (e.get("id") or "").startswith("p_"):
-        for sel in DROP:
-            for x in e.select(sel):
-                x.decompose()
-        for br in e.find_all("br"):
-            br.replace_with(". ")
-        verses = len(e.select("span.q"))
-        for x in e.select("span.q"):
-            x.replace_with(SPLIT)
-        segs = [clean(s) for s in e.get_text().split(SPLIT)]
-        segs = [s for s in segs if re.search(r"[ء-ي]", s)]
-        items.append({"id": e["id"], "segs": segs, "verses": verses})
-json.dump(items, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=0)
-chars = sum(len(s) for it in items for s in it["segs"])
-print(f"items {len(items)} (headings {sum(1 for i in items if not i['id'].startswith('p_'))})  "
-      f"chars {chars}  verses skipped {sum(i['verses'] for i in items)}  empty {sum(1 for i in items if not i['segs'])}")
+def main(src, dst):
+    soup = BeautifulSoup(open(src, encoding="utf-8").read(), "html.parser")
+    items = []
+    for e in soup.find("main", id="read").find_all(["h2", "h3", "p"]):
+        cls = e.get("class") or []
+        if e.name == "h2" and e.get("id"):
+            items.append({"id": e["id"], "segs": [clean(e.get_text()) + "."], "verses": 0})
+        elif e.name == "h3" and "sec" in cls:
+            items.append({"id": e["id"], "segs": [clean(e.find("span").get_text()) + "."], "verses": 0})
+        elif e.name == "p" and (e.get("id") or "").startswith("p_"):
+            for sel in DROP:
+                for x in e.select(sel):
+                    x.decompose()
+            for br in e.find_all("br"):
+                br.replace_with(". ")
+            verses = len(e.select("span.q"))
+            for x in e.select("span.q"):
+                x.replace_with(SPLIT)
+            segs = [clean(s) for s in e.get_text().split(SPLIT)]
+            segs = [s for s in segs if re.search(r"[ء-ي]", s)]
+            items.append({"id": e["id"], "segs": segs, "verses": verses})
+    json.dump(items, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    chars = sum(len(s) for it in items for s in it["segs"])
+    print(f"items {len(items)} (headings {sum(1 for i in items if not i['id'].startswith('p_'))})  "
+          f"chars {chars}  verses skipped {sum(i['verses'] for i in items)}  empty {sum(1 for i in items if not i['segs'])}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])
