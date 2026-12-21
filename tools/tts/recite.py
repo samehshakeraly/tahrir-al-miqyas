@@ -84,8 +84,10 @@ def main(qfile, out, only=None):
         # align
         roms = [re.sub(r"[^a-z']", "", ur.romanize_string(w).lower()) or "a" for w in words]
         roms = ["".join(c for c in r if c in DICT) or "a" for r in roms]
+        # emissions in 20 s chunks: one pass over a long ayah (al-Baqara 282) runs out of memory on CPU
+        step = 20 * bundle.sample_rate
         with torch.inference_mode():
-            em, _ = model(wav.to(dev))
+            em = torch.cat([model(wav[:, i:i + step].to(dev))[0] for i in range(0, wav.shape[1], step)], 1)
         spans = aligner(em[0], tok(roms))
         ratio = wav.shape[1] / em.shape[1] / bundle.sample_rate
         st = [sp[0].start * ratio for sp in spans]; en = [sp[-1].end * ratio for sp in spans]
