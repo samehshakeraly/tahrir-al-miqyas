@@ -1,5 +1,4 @@
 import re, json, html, os
-import os
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 TPL = R + 'reader/tpl.html'
 raw = open(R + 'text/النص.md', encoding='utf-8').read()
@@ -69,8 +68,10 @@ pages = sorted(set(int(x) for x in re.findall(r'data-f="(\d+)"', text)))
 folios = {str(n): f'p{n:02d}' for n in pages}
 
 t = open(TPL, encoding='utf-8').read()
-# strip audio blocks
-for a, b in [('<!--AUDIO-BTN-->', '<!--AUDIO-BTN-END-->'), ('<!--AUDIO-NOTE-->', '<!--AUDIO-NOTE-END-->'), ('<!--AUDIO-HTML-->', '<!--AUDIO-HTML-END-->'), ('/*AUDIO-JS*/', '/*AUDIO-JS-END*/'), ('/*AUDIO-CSS*/', '/*AUDIO-CSS-END*/')]:
+# audio: kept when reader/site/audio/map.json exists (tools/tts/README.md), else stripped
+AUDIO_MAP = R + 'reader/site/audio/map.json'
+HAS_AUDIO = os.path.exists(AUDIO_MAP)
+for a, b in [] if HAS_AUDIO else [('<!--AUDIO-BTN-->', '<!--AUDIO-BTN-END-->'), ('<!--AUDIO-NOTE-->', '<!--AUDIO-NOTE-END-->'), ('<!--AUDIO-HTML-->', '<!--AUDIO-HTML-END-->'), ('/*AUDIO-JS*/', '/*AUDIO-JS-END*/'), ('/*AUDIO-CSS*/', '/*AUDIO-CSS-END*/')]:
     t = re.sub(re.escape(a) + '.*?' + re.escape(b), '', t, flags=re.S)
 TITLE = 'تحرير المقياس في تقرير القياس — عثمان الطباع الغزي'
 t = t.replace('<title>تحفة ذوي الألباب في محاسن الآداب — العلائي</title>', f'<title>{TITLE}</title>\n<meta name="claude:search" content="قارئ تفاعلي لتحقيق مخطوطة عربية بخط مؤلفها في أصول الفقه: رسالة في القياس. يعرض النص المحقق في الوسط وصورة صفحة المخطوطة بجانبه، مع فهرس وبحث وهوامش. نشرة إلكترونية، تحقيق مخطوطات، كتاب تراثي.">')
@@ -96,10 +97,15 @@ NEW_ABOUT = WAQF + '''<div class="sample">النصّ كاملًا: المتن ص
     <li><span class="u">ما تحته خط منقّط أزرق</span> قراءةٌ ظنية.</li>
     <li>العناوين الزرقاء الصغيرة مضافة من المحقق للتسهيل، وليست في الأصل.</li>
     <li>صور الصفحات مأخوذة من عارض vHMML، وهي للمطالعة لا للطباعة.</li>
-   </ul></div></details>'''
+   {AUDIO_NOTE}</ul></div></details>'''
+AUDIO_NOTE = ('<li>القراءة الصوتية (زرّ «استمع» في الشريط العلويّ): صوتٌ آليّ لفقرات المتن والتقاريظ، ومعها عنوان المؤلّف «القياس» وعناوين المحقّق، '
+              'بنموذج Fasih-TTS-V1 (NightPrince، برخصة Coqui Public Model License للاستعمال غير التجاريّ)، ومعه مشكِّل CATT للكلمات التي لم يضبطها المحقّق، وما ضبطه المحقّق يُقرأ كما ضُبط. '
+              'لا تُقرأ أرقام الصفحات ولا أرقام الآيات ولا الهوامش، وتُقرأ إلحاقات المؤلّف، و«اهـ» تُقرأ «انتهى»، وتُتخطّى الآيات بوقفة قصيرة. '
+              'والتشكيل الآليّ قد يخطئ، فالمعتمد هو النصّ المكتوب. وللاستماع من فقرةٍ بعينها: افتح المشغّل ثمّ اضغط الفقرة. وإذا أُخفيت عناوين المحقّق من الإعدادات تخطّاها الصوت.</li>') if HAS_AUDIO else ''
+NEW_ABOUT = NEW_ABOUT.replace('{AUDIO_NOTE}', AUDIO_NOTE)
 t = t.replace(about, NEW_ABOUT)
 STUDY = open(R + 'reader/study.html', encoding='utf-8').read()
-t = t.replace('{{STUDY}}', STUDY).replace('{{AUDIO_MAP}}', '{}').replace('{{INDEX}}', open(R + 'reader/idx.html', encoding='utf-8').read())
+t = t.replace('{{STUDY}}', STUDY).replace('{{AUDIO_MAP}}', open(AUDIO_MAP).read().strip() if HAS_AUDIO else '{}').replace('{{INDEX}}', open(R + 'reader/idx.html', encoding='utf-8').read())
 END = ''
 notes_html = ''.join(f'<li id="n{i+1}">{mdlinks(n)}</li>' for i, n in enumerate(notes))
 t = t.replace('{{TEXT}}', text).replace('{{NOTES}}', notes_html).replace('{{FOLIOS}}', json.dumps(folios, ensure_ascii=False)).replace('{{END}}', END)

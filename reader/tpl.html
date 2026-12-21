@@ -157,7 +157,7 @@ details.idx{margin-top:30px}
 }
 /*AUDIO-CSS*/
 .read p.reading,.read h2.reading,.read h3.reading{background:var(--tint3);border-radius:8px;box-shadow:0 0 0 6px var(--tint3);transition:background .3s}
-.read.lsn p[id^="p"],.read.lsn p[data-pid],.read.lsn h2[id],.read.lsn h3.fasl{cursor:pointer}
+.read.lsn p[id^="p"],.read.lsn p[data-pid],.read.lsn h2[id],.read.lsn h3.fasl,.read.lsn h3.sec{cursor:pointer}
 .player{position:fixed;z-index:33;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));width:min(680px,calc(100vw - 20px));background:var(--paper);border:1px solid var(--gold);border-radius:16px;box-shadow:0 12px 34px rgba(20,30,60,.22);padding:10px 12px 8px;font-family:var(--ui)}
 .player .pr{display:flex;align-items:center;gap:8px}
 .player .pb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}
@@ -368,7 +368,7 @@ addEventListener('hashchange',fromHash);fromHash();
 {
 const MAP={{AUDIO_MAP}};
 const pid=p=>p.dataset.pid||p.id;
-const SEL='#read p[id^="p"], #read p[data-pid], #read h2[id], #read h3.fasl';
+const SEL='#read p[id^="p"], #read p[data-pid], #read h2[id], #read h3.fasl, #read h3.sec';
 const P=$$(SEL).filter(p=>MAP[pid(p)]);
 if(!P.length){$('#lsnBtn').hidden=true}else{
 const A=$('#plAudio'),pl=$('#player'),RATES=[0.8,1,1.25,1.5],blobs={};
@@ -387,15 +387,15 @@ const pos=()=>i<0?0:Math.min(dur(i),Math.max(0,A.currentTime-M(i)[1]));
 const meta=()=>{if(i<0)return;const p=P[i],f=folioOf(p);
  let before=0;for(let k=0;k<i;k++)before+=dur(k);const done=before+pos();
  const sm=matchMedia('(max-width:520px)').matches;
- const hd=/^H/.test(p.tagName);$('#plWhere').textContent=sm?`${i+1} / ${P.length}`+(f?` · ${f}`:''):(hd?'عنوان':'الفقرة')+` ${i+1} من ${P.length}`+(f?` · الورقة ${f}`:'');
+ const hd=/^H/.test(p.tagName);$('#plWhere').textContent=sm?`${i+1} / ${P.length}`+(f?` · ${f}`:''):(hd?'عنوان':'الفقرة')+` ${i+1} من ${P.length}`+(f?` · الصفحة ${f}`:'');
  $('#plMeta').textContent=`${fmt(pos())} / ${fmt(dur(i))}`+(sm?'':` · بقي من الكتاب ${fmt((total-done)/rate)}`);
  $('#plBar').style.width=Math.min(100,done/total*100)+'%'};
 const follow=p=>{if(Date.now()-userScroll<6000)return;const r=p.getBoundingClientRect();
  if(r.top<90||r.bottom>innerHeight-170)p.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
 const mark=k=>{$$('#read .reading').forEach(x=>x.classList.remove('reading'));i=k;const p=P[i];p.classList.add('reading');
  const f=folioOf(p);if(f&&!$('#ms').classList.contains('sheet'))show(f);follow(p);meta();store.set('lsnAt',pid(p));
- if('mediaSession' in navigator){try{{const[bt,ba]=document.title.split(' — ');navigator.mediaSession.metadata=new MediaMetadata({title:bt,artist:`الفقرة ${i+1}`+(f?` · الورقة ${f}`:''),album:ba||''})}}catch(e){}}};
-const lgo=(k,autoplay=true)=>{if(k<0||k>=P.length)return;mark(k);const [n,st]=M(k);
+ if('mediaSession' in navigator){try{{const[bt,ba]=document.title.split(' — ');navigator.mediaSession.metadata=new MediaMetadata({title:bt,artist:`الفقرة ${i+1}`+(f?` · الصفحة ${f}`:''),album:ba||''})}}catch(e){}}};
+const lgo=(k,autoplay=true,dir=1)=>{while(k>=0&&k<P.length&&P[k].hidden)k+=dir;if(k<0||k>=P.length)return;mark(k);const [n,st]=M(k);
  const start=()=>{A.currentTime=st;A.playbackRate=rate;if(autoplay)A.play().then(()=>playing(true)).catch(()=>playing(false))};
  if(n!==file){file=n;pend=start;$('#plMeta').textContent='جارٍ تحميل الصوت…';
  getBlob(n).then(u=>{if(file===n){A.src=u;A.load()}}).catch(()=>{if(file===n){A.src=fname(n);A.load()}});
@@ -407,20 +407,20 @@ const closeP=()=>{A.pause();playing(false);pl.hidden=true;document.body.classLis
 $('#lsnBtn').onclick=()=>pl.hidden?openP():closeP();
 $('#plClose').onclick=closeP;
 $('#plPlay').onclick=()=>{if(i<0){lgo(firstVisible());return}if(A.paused)A.play().then(()=>playing(true)).catch(()=>{});else{A.pause();playing(false)}};
-$('#plNext').onclick=()=>lgo(i+1);$('#plPrev').onclick=()=>lgo(pos()>3?i:i-1);
+$('#plNext').onclick=()=>lgo(i+1);$('#plPrev').onclick=()=>lgo(pos()>3?i:i-1,true,-1);
 $('#plRate').onclick=()=>setRate(RATES[(RATES.indexOf(rate)+1)%RATES.length]||1);
 A.ontimeupdate=()=>{if(i<0||pend)return;
- if(A.currentTime>=M(i)[2]-0.04&&i<P.length-1){const nx=M(i+1);if(nx[0]===file&&Math.abs(nx[1]-M(i)[2])<0.05){mark(i+1);return}lgo(i+1);return}meta()};
+ if(A.currentTime>=M(i)[2]-0.04&&i<P.length-1){const nx=M(i+1);if(nx[0]===file&&Math.abs(nx[1]-M(i)[2])<0.05&&!P[i+1].hidden){mark(i+1);return}lgo(i+1);return}meta()};
 A.onended=()=>{if(i<P.length-1)lgo(i+1);else{playing(false);$$('#read .reading').forEach(x=>x.classList.remove('reading'))}};
 A.onpause=()=>playing(false);A.onplay=()=>playing(true);
 A.onerror=()=>{$('#plMeta').textContent='تعذّر تحميل الصوت؛ تحقّق من الاتصال ثمّ اضغط تشغيل'};
 $('#read').addEventListener('click',e=>{if(pl.hidden)return;if(e.target.closest('button,a,input,summary,details.about,.pop'))return;
- const p=e.target.closest('p[id^="p"], p[data-pid], h2[id], h3.fasl');if(!p)return;const k=P.indexOf(p);if(k>-1){userScroll=0;lgo(k)}});
+ const p=e.target.closest('p[id^="p"], p[data-pid], h2[id], h3.fasl, h3.sec');if(!p)return;const k=P.indexOf(p);if(k>-1){userScroll=0;lgo(k)}});
 ['wheel','touchmove'].forEach(ev=>addEventListener(ev,()=>{userScroll=Date.now()},{passive:true}));
 addEventListener('keydown',e=>{if(pl.hidden||e.target.closest('input,textarea'))return;
- if(e.key===' '){e.preventDefault();$('#plPlay').click()}else if(e.key==='ArrowLeft'&&e.altKey){lgo(i+1)}else if(e.key==='ArrowRight'&&e.altKey){lgo(i-1)}});
+ if(e.key===' '){e.preventDefault();$('#plPlay').click()}else if(e.key==='ArrowLeft'&&e.altKey){lgo(i+1)}else if(e.key==='ArrowRight'&&e.altKey){lgo(i-1,true,-1)}});
 if('mediaSession' in navigator){try{const ms=navigator.mediaSession;ms.setActionHandler('play',()=>A.play());ms.setActionHandler('pause',()=>A.pause());
- ms.setActionHandler('nexttrack',()=>lgo(i+1));ms.setActionHandler('previoustrack',()=>lgo(i-1))}catch(e){}}
+ ms.setActionHandler('nexttrack',()=>lgo(i+1));ms.setActionHandler('previoustrack',()=>lgo(i-1,true,-1))}catch(e){}}
 setRate(RATES.includes(rate)?rate:1);
 }}
 /*AUDIO-JS-END*/
