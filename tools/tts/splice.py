@@ -5,7 +5,7 @@ verse was left out. Here those gaps are found again (runs of samples under 5 of 
 their number must equal the parts minus one), and each verse's clip is put in its place with
 0.35 s of silence on each side. A verse at the start or end of a paragraph goes before or after it.
 A verse with no clip (a one-word quote) keeps a 0.8 s pause. The clips are brought to the
-loudness of the voice first.
+loudness of the voice first, and their long pauses are shortened (shorten_pauses).
 
 Usage: python3 splice.py reader.html <paragraph mp3 dir> <clips dir with N.mp3> <out dir>
 """
@@ -47,6 +47,23 @@ def gaps(a, min_s=0.6, thr=5):
         else:
             i += 1
     return out
+
+
+def shorten_pauses(a, longest=1.2, keep=0.9, thr=580):
+    """The reciter's files hold pauses of up to 8 s inside an ayah and between two ayahs;
+    any quiet run (under about -35 dB) longer than `longest` s is cut down to `keep` s."""
+    quiet = np.abs(a) < thr
+    out, i, n = [], 0, len(a)
+    while i < n:
+        j = i
+        while j < n and quiet[j] == quiet[i]:
+            j += 1
+        seg = a[i:j]
+        if quiet[i] and j - i > longest * SR:
+            h = int(keep * SR / 2)
+            seg = np.concatenate([seg[:h], seg[-h:]])
+        out.append(seg); i = j
+    return np.concatenate(out)
 
 
 def rms_active(a):
@@ -91,7 +108,7 @@ def main(html, pdir, cdir, odir):
                 v = verses[k]
                 clip = cdir / f"{v}.mp3"
                 if clip.exists():
-                    c = pcm(clip); c *= voice / rms_active(c)
+                    c = shorten_pauses(pcm(clip)); c *= voice / rms_active(c)
                     out += [np.zeros(PAD, np.float32), c, np.zeros(PAD, np.float32)]
                     report.append((p["id"], v, round(len(c) / SR, 1)))
                 else:
