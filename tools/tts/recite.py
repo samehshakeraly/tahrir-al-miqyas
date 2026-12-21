@@ -91,14 +91,15 @@ def main(qfile, out, only=None):
         st = [sp[0].start * ratio for sp in spans]; en = [sp[-1].end * ratio for sp in spans]
         full = wav.shape[1] / bundle.sample_rate
         a0 = st[i0] - PAD_IN if i0 == 0 else max((en[i0 - 1] + st[i0]) / 2, st[i0] - PAD_IN)
-        a1 = full if i1 == len(words) - 1 else min((en[i1] + st[i1 + 1]) / 2, en[i1] + PAD_OUT)
+        a1 = min(full, en[i1] + PAD_OUT) if i1 == len(words) - 1 else min((en[i1] + st[i1 + 1]) / 2, en[i1] + PAD_OUT)
         a0 = max(0.0, a0)
         n = q["n"]
         full_mp3 = out / f"{n}-full.mp3"
         src = [f"/tmp/{s:03d}{a:03d}.mp3" for a in ays]
         cat = "|".join(src)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"concat:{cat}", "-ac", "1", "-ar", "24000", "-b:a", "48k", str(full_mp3)], check=True)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(full_mp3), "-ss", f"{a0:.3f}", "-to", f"{a1:.3f}",
+        # seek on the input so the fade times below count from the start of the cut
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a0:.3f}", "-t", f"{a1 - a0:.3f}", "-i", str(full_mp3),
                         "-af", f"afade=t=in:d=0.04,afade=t=out:st={max(0, a1 - a0 - 0.08):.3f}:d=0.08",
                         "-ac", "1", "-ar", "24000", "-b:a", "48k", str(out / f"{n}.mp3")], check=True)
         r = {"n": n, "ref": q["ref"], "quote": q["quote"], "matched": " ".join(words[i0:i1 + 1]),
