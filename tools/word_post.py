@@ -42,6 +42,9 @@ doc = re.sub(r'<w:tblPr>.*?</w:tblGrid>', fullw, doc, flags=re.S)
 doc = re.sub(r'(<w:pPr>(?:(?!</w:pPr>).)*?)<w:jc w:val="left" ?/>', r'\1', doc)
 # pStyle must be the first child of pPr
 doc = re.sub(r'<w:pPr>((?:(?!</w:pPr>).)*?)(<w:pStyle [^>]*/>)', r'<w:pPr>\2\1', doc)
+# adjacent notes: a raised comma between the two numbers, otherwise 36 and 37 read as one number
+doc = re.sub(r'(<w:footnoteReference [^>]*/></w:r>)(?=<w:r>(?:<w:rPr>(?:(?!</w:rPr>).)*</w:rPr>)?<w:footnoteReference )',
+             r'\1<w:r><w:rPr><w:vertAlign w:val="superscript"/><w:rtl/></w:rPr><w:t xml:space="preserve">، </w:t></w:r>', doc, flags=re.S)
 files['word/document.xml'] = doc.encode()
 
 # embed fonts (ECMA-376 obfuscation: XOR first 32 bytes with reversed GUID bytes)

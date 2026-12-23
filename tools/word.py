@@ -141,5 +141,7 @@ book = '\n'.join([
     '# الفهارس\n', INDEX,
 ])
 open(B + 'book.md', 'w', encoding='utf-8').write(book)
-subprocess.run(['pandoc', B + 'book.md', '-f', 'markdown', '-o', OUT, '--reference-doc', REF, '-M', 'dir=rtl', '-M', 'lang=ar', '--resource-path', R], check=True)
+# superscript off: it silently swallowed two adjacent notes, ^[..]»^[..]; the other extensions are unused here and can also misread the text
+FROM = 'markdown-smart-superscript-subscript-citations-tex_math_dollars'
+subprocess.run(['pandoc', B + 'book.md', '-f', FROM, '-o', OUT, '--reference-doc', REF, '-M', 'dir=rtl', '-M', 'lang=ar', '--resource-path', R], check=True)
 print('notes', book.count('^['), 'chars', len(book))
